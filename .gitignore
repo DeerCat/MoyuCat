@@ -1,0 +1,11 @@
+node_modules/
+dist/
+src-tauri/target/
+src-tauri/gen/
+src-tauri/icons/
+.DS_Store
+*.log
+# 工作区本地数据（记忆/会话），不入库
+.workbuddy/
+# playwright-cli 的截图与日志留档，仅本地调试用
+.playwright-cli/

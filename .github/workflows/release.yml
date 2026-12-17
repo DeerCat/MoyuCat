@@ -1,0 +1,91 @@
+name: Release
+
+# Only tagged pushes cut a release. `v*` is the contract the updater relies on:
+# it strips the leading `v` from `tag_name` and compares it to CARGO_PKG_VERSION,
+# so a tag must match the versions in Cargo.toml / tauri.conf.json / package.json.
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Setup Rust 1.90.0
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.90.0
+
+      - name: Rust cache
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: "./src-tauri -> target"
+
+      - name: Install dependencies
+        run: npm ci
+
+      # src-tauri/icons/ is gitignored, so a clean runner has none. Regenerate
+      # from the committed source art before Tauri looks for icon.ico / PNGs.
+      - name: Generate icons
+        run: npm run icons
+
+      - name: Verify tag matches crate version
+        shell: pwsh
+        run: |
+          $tag = "${{ github.ref_name }}".TrimStart('v')
+          $manifest = Get-Content src-tauri/Cargo.toml -Raw
+          if ($manifest -notmatch '(?m)^version\s*=\s*"([^"]+)"') { throw "Cannot read crate version" }
+          $crate = $Matches[1]
+          $conf = (Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
+          $pkg = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          Write-Host "tag=$tag crate=$crate tauri=$conf pkg=$pkg"
+          if ($tag -ne $crate -or $tag -ne $conf -or $tag -ne $pkg) {
+            throw "Tag v$tag does not match versions (crate=$crate, tauri=$conf, pkg=$pkg). Bump all three before tagging."
+          }
+
+      - name: Build NSIS installer
+        run: npm run tauri -- build --bundles nsis
+
+      - name: Rename installer asset
+        shell: pwsh
+        run: |
+          $ver = "${{ github.ref_name }}".TrimStart('v')
+          $nsis = Get-ChildItem "src-tauri/target/release/bundle/nsis/*-setup.exe" |
+            Select-Object -First 1
+          if (-not $nsis) { throw "NSIS installer not found" }
+          $out = "MoyuCat-$ver-x64-setup.exe"
+          Copy-Item -Force $nsis.FullName $out
+          Write-Host "Prepared $out ($((Get-Item $out).Length) bytes)"
+
+      # Create as draft and upload the installer there first. Only after the
+      # asset is fully stored do we flip it to published, so /releases/latest
+      # never exposes a version whose installer cannot be downloaded yet.
+      - name: Upload release asset
+        uses: softprops/action-gh-release@v2
+        with:
+          name: MoyuCat ${{ github.ref_name }}
+          draft: true
+          prerelease: false
+          generate_release_notes: true
+          files: |
+            MoyuCat-*-x64-setup.exe
+
+      - name: Publish release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release edit "${{ github.ref_name }}" --draft=false --latest

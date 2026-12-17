@@ -1,0 +1,165 @@
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: #fff;
+  color: #22252a;
+  font: 13px/1.4 system-ui, "Segoe UI", sans-serif;
+}
+/* 预览页自己管滚动：左侧画布常驻，右侧参数区单独往下滚。 */
+body {
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+.wrap {
+  display: flex;
+  align-items: flex-start;
+  gap: 18px;
+  height: 100vh;
+  box-sizing: border-box;
+  padding: 14px;
+}
+#stage {
+  position: sticky;
+  top: 14px;
+  flex: 0 0 auto;
+  max-height: 100%;
+  overflow: auto;
+}
+canvas {
+  display: block;
+  background: transparent;
+}
+#panel {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1 1 auto;
+  min-width: 250px;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 10px;
+  border: 1px solid #d7dade;
+  border-radius: 6px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+/* 预览参数页：顶部控制条固定，下面所有内容自己滚动；装饰页仍用 #panel 自身的滚动。 */
+#panel.panel-scroll {
+  overflow: hidden;
+}
+.toptools {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  align-items: center;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #d7dade;
+}
+.toptools .row {
+  margin-top: 0;
+}
+.toptools span {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+#panel .toptools label {
+  display: inline-flex;
+  gap: 4px;
+  white-space: nowrap;
+}
+.scroll {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+#panel label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.sec {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.sec[hidden] {
+  display: none;
+}
+.tabs {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  gap: 4px;
+  margin-top: 8px;
+  border-bottom: 1px solid #d7dade;
+  padding: 6px 0;
+  background: #fff;
+}
+.tabs button {
+  border: 1px solid #d7dade;
+  background: #f4f5f7;
+  border-radius: 4px 4px 0 0;
+}
+.tabs button.on {
+  background: #22252a;
+  color: #fff;
+}
+.note {
+  margin-left: 6px;
+  font-weight: 400;
+  color: #8b919b;
+}
+button.on {
+  background: #22252a;
+  color: #fff;
+}
+#panel input[type="range"] {
+  flex: 1;
+}
+.group {
+  margin-top: 8px;
+  font-weight: 600;
+  color: #3d434b;
+}
+.val {
+  width: 46px;
+  text-align: right;
+  font: 11px ui-monospace, SFMono-Regular, Consolas, monospace;
+  color: #6b7280;
+}
+.info {
+  margin-top: 6px;
+  color: #6b7280;
+  font: 11px/1.4 ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  margin-top: 4px;
+}
+button {
+  padding: 3px 8px;
+  font: inherit;
+  cursor: pointer;
+}
+h1 {
+  font-size: 15px;
+  margin: 14px;
+}
+h1 a {
+  margin-right: 10px;
+  font-weight: 400;
+}
+nav {
+  margin: 14px;
+  line-height: 1.8;
+}

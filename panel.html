@@ -1,0 +1,542 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MoyuCat</title>
+    <style>
+      /* Palette derived from the pet itself: fur black for the surfaces, the eye
+         chartreuse as the single accent. Structure follows the side menu:
+         .menu-card lifts each control group off the menu floor,
+         .menu-item is the toggle row, .kb-pills the choice pills. */
+      :root {
+        color-scheme: dark;
+        --bg: #141314;
+        --bar: #101011;
+        --fg: #e6e8ee;
+        --muted: #9aa0ae;
+        --label: #9ca3af;
+        --line: rgba(255, 255, 255, 0.08);
+        --accent: #d2f244;
+        --accent-ink: #141314;
+        --pill-bg: rgba(255, 255, 255, 0.05);
+        --pill-line: rgba(255, 255, 255, 0.12);
+        --pill-ink: #e5e7eb;
+        --danger: #ff8080;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--fg);
+        font: 12.5px/1.5 "Segoe UI", system-ui, sans-serif;
+        user-select: none;
+        display: flex;
+        flex-direction: column;
+        height: 100vh;
+        overflow: hidden;
+      }
+      .titlebar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex: none;
+        padding: 8px;
+        background: var(--bar);
+        border-bottom: 1px solid var(--line);
+        color: var(--muted);
+        font-size: 12px;
+      }
+      .titlebar .version {
+        padding-left: 6px;
+        color: rgba(210, 242, 68, 0.75);
+        font-size: 10.5px;
+        font-variant-numeric: tabular-nums;
+      }
+      .tb-buttons {
+        display: flex;
+        align-items: center;
+      }
+      .tb-buttons button {
+        width: 22px;
+        height: 22px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        border-radius: 6px;
+        background: rgba(255, 255, 255, 0.05);
+        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+        color: var(--muted);
+        font-family: inherit;
+        font-size: 11px;
+        line-height: 1;
+        cursor: pointer;
+        flex: none;
+        transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+      }
+      .tb-buttons button:hover {
+        background: rgba(255, 255, 255, 0.065);
+        color: var(--fg);
+      }
+      /* ✕ 这个字形的视觉重心落在行盒中心偏下，按盒居中会有 1px 的下坠；上提半行高补齐。 */
+      #tbClose span {
+        display: inline-block;
+        transform: translateY(-1px);
+      }
+      body.web .titlebar {
+        display: none;
+      }
+      /* Two flat tabs over one hairline; they stay inside the window's own drag
+         region so the bar is still a place to move the panel. */
+      .tabs {
+        display: flex;
+        gap: 3px;
+        flex: none;
+        padding: 8px 8px 0;
+        -webkit-app-region: no-drag;
+      }
+      .tab {
+        flex: 1;
+        border: 1px solid transparent;
+        border-bottom: 0;
+        border-radius: 8px 8px 0 0;
+        background: transparent;
+        color: var(--muted);
+        font-family: inherit;
+        font-size: 12px;
+        padding: 6px 4px 7px;
+        cursor: pointer;
+        transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+      }
+      .tab:hover {
+        background: rgba(255, 255, 255, 0.06);
+        color: var(--fg);
+      }
+      .tab.active {
+        background: rgba(255, 255, 255, 0.075);
+        border-color: var(--line);
+        color: var(--fg);
+        font-weight: 600;
+      }
+      .misc-card[hidden] {
+        display: none;
+      }
+      .misc-card button.ok,
+      .misc-card button.ok:hover {
+        color: var(--accent);
+        border-color: rgba(210, 242, 68, 0.45);
+        background: rgba(210, 242, 68, 0.18);
+      }
+      .misc-card button.fail,
+      .misc-card button.fail:hover {
+        color: var(--danger);
+        border-color: rgba(255, 92, 92, 0.35);
+        background: rgba(255, 92, 92, 0.12);
+      }
+      .tab-pane {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+      }
+      .tab-pane[hidden] {
+        display: none;
+      }
+      .content {
+        /* Same 8px side inset as .tabs so cards line up with the tab pills. */
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        padding: 7px 8px 8px;
+        border-top: 1px solid var(--line);
+        flex: 1;
+        min-height: 0;
+        overflow-y: auto;
+      }
+      .content::-webkit-scrollbar {
+        width: 4px;
+      }
+      .content::-webkit-scrollbar-thumb {
+        background: rgba(255, 255, 255, 0.18);
+        border-radius: 4px;
+      }
+      .card {
+        display: flex;
+        flex-direction: column;
+        gap: 4.5px;
+        padding: 6.5px 9.5px;
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.036);
+        border: 1px solid rgba(255, 255, 255, 0.07);
+        flex-shrink: 0;
+        transition: background 0.12s ease;
+      }
+      .card:hover {
+        background: rgba(255, 255, 255, 0.065);
+      }
+      .head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+      .name {
+        font-size: 11.5px;
+        color: var(--label);
+      }
+      .chip {
+        border: none;
+        border-radius: 5px;
+        background: rgba(210, 242, 68, 0.16);
+        color: var(--accent);
+        font-size: 11px;
+        font-weight: 700;
+        padding: 1.5px 6px;
+        font-variant-numeric: tabular-nums;
+      }
+      .divider {
+        height: 1px;
+        background: rgba(255, 255, 255, 0.065);
+        margin: 1.5px 0;
+        flex: none;
+      }
+      .toggles {
+        display: flex;
+        flex-direction: column;
+        gap: 1px;
+      }
+      .item {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 6px 9.5px;
+        border: none;
+        border-radius: 7px;
+        background: transparent;
+        color: #eceef2;
+        font-family: inherit;
+        font-size: 12.5px;
+        text-align: left;
+        cursor: pointer;
+        transition: background 0.12s ease;
+      }
+      .item:hover {
+        background: rgba(255, 255, 255, 0.1);
+      }
+      .item:focus {
+        outline: none;
+      }
+      .item:focus-visible {
+        outline: 1px solid rgba(210, 242, 68, 0.55);
+        outline-offset: -1px;
+      }
+      .item.on .switch {
+        background: var(--accent);
+      }
+      .item.on .switch::after {
+        transform: translateX(13px);
+        background: var(--accent-ink);
+      }
+      .pills {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 5px;
+      }
+      /* One capsule definition for skin/mount choices and AI actions. */
+      .pill,
+      .action-row button {
+        border: 1px solid var(--pill-line);
+        background: var(--pill-bg);
+        color: var(--pill-ink);
+        border-radius: 6px;
+        padding: 4.5px 4px;
+        font-family: inherit;
+        font-size: 11px;
+        cursor: pointer;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+      }
+      .pill:hover,
+      .action-row button:hover {
+        background: rgba(210, 242, 68, 0.18);
+        border-color: rgba(210, 242, 68, 0.45);
+      }
+      .pill.active {
+        background: var(--accent);
+        color: var(--accent-ink);
+        border-color: var(--accent);
+        font-weight: 700;
+      }
+      .slider {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+      }
+      input[type="range"] {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 100%;
+        height: 5px;
+        border-radius: 999px;
+        background: linear-gradient(
+          to right,
+          var(--accent) 0%,
+          var(--accent) var(--pct, 50%),
+          rgba(255, 255, 255, 0.16) var(--pct, 50%),
+          rgba(255, 255, 255, 0.16) 100%
+        );
+        outline: none;
+        cursor: pointer;
+      }
+      input[type="range"]::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        background: var(--accent);
+        border: 2px solid var(--bg);
+        box-shadow: 0 0 0 1px rgba(210, 242, 68, 0.7), 0 2px 6px rgba(0, 0, 0, 0.45);
+        cursor: grab;
+        transition: transform 0.1s ease;
+      }
+      input[type="range"]::-webkit-slider-thumb:hover {
+        transform: scale(1.15);
+      }
+      input[type="range"]::-webkit-slider-thumb:active {
+        cursor: grabbing;
+        transform: scale(1.2);
+      }
+      .ticks {
+        display: flex;
+        justify-content: space-between;
+        font-size: 9.5px;
+        color: rgba(156, 163, 175, 0.8);
+        padding: 0 1px;
+      }
+      .switch-row {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 2px 0;
+        border: none;
+        background: transparent;
+        color: var(--fg);
+        font: inherit;
+        cursor: pointer;
+        text-align: left;
+      }
+      .switch {
+        width: 30px;
+        height: 17px;
+        flex: none;
+        padding: 2px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.16);
+        transition: background 0.15s ease;
+      }
+      .switch::after {
+        content: "";
+        display: block;
+        width: 13px;
+        height: 13px;
+        border-radius: 50%;
+        background: #fff;
+        transition: transform 0.15s ease;
+      }
+      .switch-row[aria-checked="true"] .switch {
+        background: var(--accent);
+      }
+      .switch-row[aria-checked="true"] .switch::after {
+        transform: translateX(13px);
+        background: var(--accent-ink);
+      }
+      /* Keep the action groups as real flex children: without this, the divider
+         and both button rows are block boxes, so the card's gap never applies. */
+      #mcpActions {
+        display: flex;
+        flex-direction: column;
+        gap: 4.5px;
+      }
+      #mcpActions[hidden] {
+        display: none;
+      }
+      .action-row {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 5px;
+      }
+      .action-row .wide {
+        grid-column: 1 / -1;
+      }
+      .hint {
+        color: var(--muted);
+        font-size: 10.5px;
+        line-height: 1.55;
+      }
+      .footer {
+        display: flex;
+        justify-content: flex-end;
+        align-items: center;
+        gap: 8px;
+        flex: none;
+        padding: 8px;
+        border-top: 1px solid var(--line);
+        background: var(--bar);
+      }
+      .footer button {
+        /* Footer button: white-tinted resting
+           state, white .11 on hover; only the padding follows our pill height. */
+        padding: 4.5px 12px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 7px;
+        background: rgba(255, 255, 255, 0.05);
+        color: #eceef2;
+        font-family: inherit;
+        font-size: 11px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+      }
+      .footer button:hover {
+        background: rgba(255, 255, 255, 0.11);
+      }
+      .footer button.ok {
+        color: var(--accent);
+        border-color: rgba(210, 242, 68, 0.45);
+        background: rgba(210, 242, 68, 0.12);
+      }
+      .footer button.fail {
+        color: var(--danger);
+        border-color: rgba(255, 92, 92, 0.35);
+        background: rgba(255, 92, 92, 0.12);
+      }
+      .footer button.danger {
+        color: var(--danger);
+        border-color: rgba(255, 92, 92, 0.26);
+        background: rgba(255, 92, 92, 0.08);
+      }
+      .footer button.danger:hover {
+        background: rgba(255, 92, 92, 0.18);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="titlebar" data-tauri-drag-region>
+      <span data-tauri-drag-region>MoyuCat<span class="version" id="appVersion"></span></span>
+      <div class="tb-buttons">
+        <button id="tbClose" type="button" title="关闭"><span>✕</span></button>
+      </div>
+    </div>
+    <div class="tabs">
+      <button class="tab active" type="button" data-tab="cat">猫咪与键鼠</button>
+      <button class="tab" type="button" data-tab="deco">装饰</button>
+      <button class="tab" type="button" data-tab="ai">AI 联动</button>
+    </div>
+    <div class="content">
+      <div class="tab-pane" data-pane="cat">
+        <!-- Filled from the SKINS table, so a third coat needs no markup here. -->
+        <div class="card">
+          <div class="head"><span class="name">花色</span></div>
+          <div class="pills" data-group="skin" id="skinPills"></div>
+        </div>
+        <div class="card">
+          <div class="head">
+            <span class="name">大小</span>
+            <span class="chip" id="scaleOut"></span>
+          </div>
+          <div class="slider">
+            <input id="scale" type="range" min="0.3" max="1.6" step="0.05" />
+            <div class="ticks"><span>30%</span><span>100%</span><span>160%</span></div>
+          </div>
+          <div class="divider"></div>
+          <div class="head">
+            <span class="name">不透明度</span>
+            <span class="chip" id="opacityOut"></span>
+          </div>
+          <div class="slider">
+            <input id="opacity" type="range" min="0.35" max="1" step="0.05" />
+            <div class="ticks"><span>35%</span><span>100%</span></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="head"><span class="name">键盘朝向</span></div>
+          <div class="pills" data-group="kbFacing">
+            <button class="pill" type="button" data-value="cat">面向猫咪</button>
+            <button class="pill" type="button" data-value="viewer">面向我</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="head"><span class="name">眼神跟随</span></div>
+          <div class="pills" data-group="eyeGazeMode">
+            <button class="pill" type="button" data-value="screen" title="以屏幕中心为基准跟随鼠标，放角落不翻白眼；鼠标靠近小猫时自动对视">自然居中</button>
+            <button class="pill" type="button" data-value="window" title="以小猫自身为起点直视鼠标实际方位（原版精准追踪，适合放屏幕居中）">直视鼠标</button>
+          </div>
+        </div>
+        <div class="card misc-card" id="miscCard">
+          <div class="head"><span class="name">其他</span></div>
+          <div class="action-row">
+            <button id="home" type="button" title="让猫咪回到屏幕右下角">回到右下角</button>
+            <button id="createShortcut" type="button" title="在桌面创建 MoyuCat 快捷方式">创建桌面图标</button>
+          </div>
+        </div>
+        <div class="card toggles">
+          <button class="item" data-flag="kbTilt" type="button" role="switch" aria-checked="false">
+            <span>键盘倾斜 3.4°</span><span class="switch" aria-hidden="true"></span>
+          </button>
+          <button class="item" data-flag="keyBubbles" type="button" role="switch" aria-checked="false">
+            <span>按键字符气泡</span><span class="switch" aria-hidden="true"></span>
+          </button>
+          <button class="item" data-flag="clickBubbles" type="button" role="switch" aria-checked="false">
+            <span>点击 LMB / RMB 气泡</span><span class="switch" aria-hidden="true"></span>
+          </button>
+          <button class="item" data-flag="alwaysOnTop" type="button" role="switch" aria-checked="false">
+            <span>始终置顶显示</span><span class="switch" aria-hidden="true"></span>
+          </button>
+          <button class="item" data-flag="clickThrough" type="button" role="switch" aria-checked="false">
+            <span>鼠标穿透（托盘图标可再开面板）</span><span class="switch" aria-hidden="true"></span>
+          </button>
+          <button class="item" data-flag="paused" type="button" role="switch" aria-checked="false">
+            <span>暂停键鼠监听</span><span class="switch" aria-hidden="true"></span>
+          </button>
+        </div>
+      </div>
+      <!-- Built by panel.ts from the decoration registry: one card per anchor the
+           registry actually has pieces for, so adding a second crown item needs no
+           panel change. -->
+      <div class="tab-pane" id="deco" data-pane="deco" hidden></div>
+      <div class="tab-pane" data-pane="ai" hidden>
+        <div class="card">
+          <button class="switch-row" id="mcpToggle" type="button" role="switch" aria-checked="true">
+            <span>开启 MCP 扩展</span><span class="switch" aria-hidden="true"></span>
+          </button>
+          <div id="mcpActions">
+            <div class="divider"></div>
+            <div class="action-row">
+              <button id="copyMcp" type="button">复制 stdio 配置</button>
+              <button id="copyHttpMcp" type="button">复制 HTTP 配置</button>
+            </div>
+            <div class="action-row">
+              <button id="copyAgentPrompt" class="wide" type="button">复制 AI 联动配置</button>
+            </div>
+          </div>
+          <div class="hint" id="mcpHint">一次复制状态同步规则与 Hooks 模板；发送给 AI 后按当前客户端合并配置并验收。</div>
+        </div>
+      </div>
+    </div>
+    <div class="footer">
+      <button id="checkUpdate" type="button" title="检查是否有新版本">检查更新</button>
+      <button id="quit" class="danger" type="button">退出</button>
+    </div>
+    <script type="module" src="/src/panel.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,25 @@
+{
+  "name": "moyucat",
+  "version": "1.0.0",
+  "private": true,
+  "license": "MIT",
+  "description": "Black cat desktop typing & mouse companion",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview",
+    "tauri": "tauri",
+    "icons": "tauri icon assets/app-icon-source.png --fit cover",
+    "tauri:dev": "tauri dev",
+    "tauri:build": "tauri build"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "2.12.5"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.2.7",
+    "typescript": "^5.7.2",
+    "vite": "^6.0.7"
+  }
+}

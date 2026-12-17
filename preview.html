@@ -1,0 +1,20 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>预览索引</title>
+    <link rel="stylesheet" href="/preview.css" />
+  </head>
+  <body>
+    <h1>模型预览</h1>
+    <nav>
+      <a href="/preview-cat.html">猫咪模型</a>（头、耳、表情、四肢、尾巴）<br />
+      <a href="/preview-desk.html">键盘 + 鼠标</a>（键帽、按键高光、气泡、鼠标徽标）<br />
+      <a href="/preview-all.html">完整场景</a>（合成检查）<br /><br />
+      每页右侧是姿态滑杆与预设；地址栏可加 <code>?crop=x,y,w,h&amp;zoom=2&amp;dpr=1.5</code> 改变取景、
+      倍率和背板像素比（dpr 要和目标屏幕一致，否则抗锯齿效果对不上）。源画布固定 420×440，
+      和 Tauri 窗口一致，预览页只做等比放大，不改宽高比。
+      这些页面只在 dev server 上可用，不会进入打包产物。三个预览页默认都是 1:1 全貌，左侧画布常驻；右侧顶部是播放、图层和 AI 状态，参数区独立向下滚动。
+    </nav>
+  </body>
+</html>
